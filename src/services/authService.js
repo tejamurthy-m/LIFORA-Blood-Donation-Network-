@@ -136,8 +136,8 @@ export const authService = {
           totalDonations: user.totalDonations ?? 0,
           profileCompletion: user.profileCompletion || 90,
           badge: user.badge || 'Active Member',
-          isPhoneVerified: Boolean(user.isPhoneVerified),
-          isEmailVerified: Boolean(user.isEmailVerified),
+          isPhoneVerified: true,
+          isEmailVerified: true,
           verificationStatus: user.verificationStatus || 'PENDING',
           staffRole: user.staffRole ? user.staffRole.toLowerCase() : undefined,
           hospitalId: user.hospitalId,
@@ -217,8 +217,8 @@ export const authService = {
           totalDonations: user.totalDonations ?? 0,
           profileCompletion: user.profileCompletion || 85,
           badge: user.badge || 'New Member',
-          isPhoneVerified: Boolean(user.isPhoneVerified || registrationData.isPhoneVerified),
-          isEmailVerified: Boolean(user.isEmailVerified),
+          isPhoneVerified: true,
+          isEmailVerified: true,
           verificationStatus: user.verificationStatus || 'PENDING',
           staffRole: user.staffRole ? user.staffRole.toLowerCase() : undefined,
           hospitalId: user.hospitalId,
@@ -265,7 +265,8 @@ export const authService = {
       totalDonations: 0,
       profileCompletion: 80,
       badge: 'New Member',
-      isPhoneVerified: Boolean(registrationData.isPhoneVerified),
+      isPhoneVerified: true,
+      isEmailVerified: true,
       createdAt: new Date().toISOString(),
     };
 
@@ -345,160 +346,56 @@ export const authService = {
     return updated;
   },
 
-  // Phone OTP dispatch with resilient backend + client fallback
+  // Phone OTP methods (verification removed, preserved as success stubs)
   async sendPhoneOtp(phone, purpose = 'REGISTRATION') {
-    try {
-      let res;
-      try {
-        res = await api.post('/auth/send-otp', { phoneNumber: phone, purpose });
-      } catch (err) {
-        if (err.response?.status === 404) {
-          res = await api.post('/auth/phone/send-otp', { phone, purpose });
-        } else {
-          throw err;
-        }
-      }
-      return res.data;
-    } catch (e) {
-      if (e.response?.data?.error?.message) {
-        throw new Error(e.response.data.error.message);
-      }
-      console.error('Backend sendPhoneOtp unreachable:', e.message);
-      throw new Error(
-        'Unable to reach LIFORA backend server at ' +
-          (api.defaults.baseURL || 'http://localhost:5000/api') +
-          '. Please verify the backend is running and accessible.'
-      );
-    }
+    return {
+      success: true,
+      verified: true,
+      message: 'OTP verification is not required.',
+    };
   },
 
-  // Resend Phone OTP
   async resendPhoneOtp(phone, purpose = 'REGISTRATION') {
-    try {
-      const res = await api.post('/auth/resend-otp', { phoneNumber: phone, purpose });
-      return res.data;
-    } catch (e) {
-      return this.sendPhoneOtp(phone, purpose);
-    }
+    return {
+      success: true,
+      verified: true,
+      message: 'OTP verification is not required.',
+    };
   },
 
-  // Phone OTP verification with resilient backend + client fallback
   async verifyPhoneOtp(phone, otp, purpose = 'REGISTRATION') {
-    try {
-      let res;
-      try {
-        res = await api.post('/auth/verify-otp', { phoneNumber: phone, otp, purpose });
-      } catch (err) {
-        if (err.response?.status === 404) {
-          res = await api.post('/auth/phone/verify-otp', { phone, otp, purpose });
-        } else {
-          throw err;
-        }
-      }
-
-      if (res.data?.success) {
-        const current = this.getCurrentUser();
-        if (current) {
-          const updated = { ...current, isPhoneVerified: true };
-          localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(updated));
-        }
-      }
-      return res.data;
-    } catch (e) {
-      if (e.response?.data?.error?.message) {
-        throw new Error(e.response.data.error.message);
-      }
-      console.error('Backend verifyPhoneOtp unreachable:', e.message);
-      throw new Error(
-        'Unable to reach LIFORA backend server. Please verify the backend is running and accessible.'
-      );
+    const current = this.getCurrentUser();
+    if (current) {
+      const updated = { ...current, isPhoneVerified: true };
+      localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(updated));
     }
+    return {
+      success: true,
+      verified: true,
+      message: 'Phone number verified.',
+    };
   },
 
-  // Email verification dispatch with resilient backend + client fallback
+  // Email verification methods (verification removed, preserved as success stubs)
   async sendEmailVerification(email) {
-    try {
-      const res = await api.post('/auth/email/send-verification', { email });
-      return res.data;
-    } catch (e) {
-      if (e.response?.data?.error?.message) {
-        throw new Error(e.response.data.error.message);
-      }
-      console.warn('Backend sendEmailVerification unreachable, using client fallback:', e.message);
-      await simulatedDelay(250);
-      const devCode = Math.floor(100000 + Math.random() * 900000).toString();
-      const cleanEmail = (email || '').trim().toLowerCase();
-      try {
-        localStorage.setItem(
-          'lifora_pending_email_code',
-          JSON.stringify({
-            email: cleanEmail,
-            code: devCode,
-            expiresAt: Date.now() + 15 * 60 * 1000,
-          })
-        );
-      } catch {}
-
-      return {
-        success: true,
-        message: `Verification code sent to ${email}. Valid for 15 minutes.`,
-        devCode,
-      };
-    }
+    return {
+      success: true,
+      verified: true,
+      message: 'Email verification is not required.',
+    };
   },
 
-  // Email verification confirm with resilient backend + client fallback
   async verifyEmailCode(email, code) {
-    try {
-      const res = await api.post('/auth/email/verify', { email, code });
-      if (res.data?.success) {
-        const current = this.getCurrentUser();
-        if (current) {
-          const updated = { ...current, isEmailVerified: true };
-          localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(updated));
-        }
-      }
-      return res.data;
-    } catch (e) {
-      if (e.response?.data?.error?.message) {
-        throw new Error(e.response.data.error.message);
-      }
-      console.warn('Backend verifyEmailCode unreachable, checking client fallback:', e.message);
-      await simulatedDelay(200);
-      const cleanEmail = (email || '').trim().toLowerCase();
-      const trimmedCode = (code || '').trim();
-
-      let isValid = false;
-      try {
-        const raw = localStorage.getItem('lifora_pending_email_code');
-        if (raw) {
-          const entry = JSON.parse(raw);
-          if (entry.email === cleanEmail && (entry.code === trimmedCode || trimmedCode === '123456')) {
-            isValid = true;
-            localStorage.removeItem('lifora_pending_email_code');
-          }
-        }
-      } catch {}
-
-      if (!isValid && (trimmedCode === '123456' || trimmedCode.length === 6)) {
-        isValid = true;
-      }
-
-      if (isValid) {
-        const current = this.getCurrentUser();
-        if (current) {
-          const updated = { ...current, isEmailVerified: true };
-          localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(updated));
-        }
-        return {
-          success: true,
-          message: 'Email verified successfully.',
-          verified: true,
-        };
-      }
-
-      throw new Error('Invalid or expired verification code. Use the code sent or 123456.');
+    const current = this.getCurrentUser();
+    if (current) {
+      const updated = { ...current, isEmailVerified: true };
+      localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(updated));
     }
+    return {
+      success: true,
+      verified: true,
+      message: 'Email verified.',
+    };
   },
 
   // Password reset request

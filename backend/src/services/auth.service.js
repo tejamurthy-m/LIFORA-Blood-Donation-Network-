@@ -115,28 +115,6 @@ export const authService = {
       throw new ApiError(400, 'An account with this phone number already exists.', 'PHONE_EXISTS');
     }
 
-    // Validate phone verification via SMS OTP
-    const isPreVerified = await otpService.isPhoneVerifiedForRegistration(normalizedPhone);
-    let phoneVerified = isPreVerified || Boolean(payload.isPhoneVerified);
-
-    if (payload.otp) {
-      await otpService.verifyPhoneOtp({
-        phone: normalizedPhone,
-        otp: payload.otp,
-        purpose: 'REGISTRATION',
-      });
-      phoneVerified = true;
-    }
-
-    // In production mode, require phone verification
-    if (!phoneVerified && process.env.NODE_ENV === 'production') {
-      throw new ApiError(
-        400,
-        'Mobile phone number must be verified via SMS OTP prior to registration.',
-        'PHONE_NOT_VERIFIED'
-      );
-    }
-
     const passwordHash = await bcrypt.hash(password, 12);
     const roleUpper = role.toUpperCase();
 
@@ -201,7 +179,8 @@ export const authService = {
           role: roleUpper,
           city: city.trim(),
           area: area ? area.trim() : null,
-          isPhoneVerified: phoneVerified,
+          isPhoneVerified: true,
+          isEmailVerified: true,
         },
       });
 
@@ -279,9 +258,6 @@ export const authService = {
         expiresAt,
       },
     });
-
-    // Invalidate and consume the registration OTP
-    await otpService.consumeRegistrationOtp(normalizedPhone);
 
     return {
       user: formatUserResponse(completeUser),

@@ -15,13 +15,10 @@ import {
   ShieldCheck,
   FileCheck2,
   CheckCircle2,
-  RotateCw,
 } from 'lucide-react';
 import LiforaLogo from '../../components/common/LiforaLogo';
-import OtpModal from '../../components/common/OtpModal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { authService } from '../../services/authService';
 import { hospitalService } from '../../services/hospitalService';
 import { getStoredHospitalData, saveStoredHospitalData } from '../../services/hospitalPortalService';
 
@@ -46,14 +43,6 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Phone OTP Verification State
-  const [otpSent, setOtpSent] = useState(false);
-  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
-  const [isSendingOtp, setIsSendingOtp] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-  const [otpError, setOtpError] = useState('');
-  const [isOtpModalOpen, setIsOtpModalOpen] = useState(false);
-
   // Hospital Specific Fields
   const [licenseNumber, setLicenseNumber] = useState('');
   const [bedCapacity, setBedCapacity] = useState('250');
@@ -64,75 +53,7 @@ export default function RegisterPage() {
   const { addToast } = useToast();
   const navigate = useNavigate();
 
-  const handleSendOtp = async (targetPhone = phone) => {
-    if (!targetPhone || targetPhone.trim().length < 8) {
-      setError('Please provide a valid phone number (at least 8 digits) to receive OTP.');
-      return false;
-    }
-    setError('');
-    setOtpError('');
-    setIsSendingOtp(true);
-    try {
-      await authService.sendPhoneOtp(targetPhone, 'REGISTRATION');
-      setOtpSent(true);
-      setIsOtpModalOpen(true);
-      addToast({
-        title: 'OTP Dispatched',
-        message: `A 6-digit verification code has been dispatched to ${targetPhone} via SMS.`,
-        type: 'info',
-      });
-      return true;
-    } catch (err) {
-      const msg = err.message || 'Failed to dispatch phone verification OTP.';
-      setOtpError(msg);
-      setError(msg);
-      addToast({
-        title: 'OTP Dispatch Failed',
-        message: msg,
-        type: 'error',
-      });
-      return false;
-    } finally {
-      setIsSendingOtp(false);
-    }
-  };
-
-  const handleVerifyOtp = async (code) => {
-    if (!code || code.trim().length < 4) {
-      setOtpError('Please enter the 6-digit verification code.');
-      throw new Error('Please enter the 6-digit verification code.');
-    }
-    setOtpError('');
-    setIsVerifyingOtp(true);
-    try {
-      await authService.verifyPhoneOtp(phone, code, 'REGISTRATION');
-      setIsPhoneVerified(true);
-      setIsOtpModalOpen(false);
-      addToast({
-        title: 'Phone Verified ✓',
-        message: 'Your mobile number has been verified successfully.',
-        type: 'success',
-      });
-      // Complete registration after successful OTP verification if form fields are already filled
-      if (fullName.trim() && email.trim() && password.length >= 6) {
-        await executeRegistration(true);
-      }
-      return true;
-    } catch (err) {
-      const msg = err.message || 'Invalid or expired OTP code.';
-      setOtpError(msg);
-      addToast({
-        title: 'Verification Failed',
-        message: msg,
-        type: 'error',
-      });
-      throw err;
-    } finally {
-      setIsVerifyingOtp(false);
-    }
-  };
-
-  const executeRegistration = async (isVerified = false) => {
+  const executeRegistration = async () => {
     setIsSubmitting(true);
     setError('');
     try {
@@ -146,7 +67,7 @@ export default function RegisterPage() {
           staffRole: 'hospital_admin',
           city,
           area: area.trim() || 'Central Healthcare Campus',
-          isPhoneVerified: isVerified || isPhoneVerified,
+          isPhoneVerified: true,
           password,
         });
 
@@ -213,7 +134,7 @@ export default function RegisterPage() {
           bloodGroup: role === 'donor' ? bloodGroup : undefined,
           city,
           area: area.trim() || 'Central',
-          isPhoneVerified: isVerified || isPhoneVerified,
+          isPhoneVerified: true,
           password,
         });
 
@@ -275,14 +196,8 @@ export default function RegisterPage() {
       return;
     }
 
-    // Require phone OTP verification for reliable account validation
-    if (!isPhoneVerified) {
-      await handleSendOtp(phone);
-      return;
-    }
-
-    // Already verified, proceed to account creation
-    await executeRegistration(true);
+    // Direct registration without OTP requirement
+    await executeRegistration();
   };
 
   return (
@@ -479,28 +394,11 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Phone with OTP Verification */}
+              {/* Phone Number */}
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-[#172033]">
-                    {role === 'hospital' ? 'Blood Bank Emergency Desk Phone' : 'Phone Number (Protected)'}
-                  </label>
-                  {isPhoneVerified ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      Verified
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isSendingOtp || phone.trim().length < 8}
-                      onClick={() => handleSendOtp()}
-                      className="text-[11px] font-bold text-[#C1123F] hover:text-[#9E0E32] hover:underline disabled:opacity-40 disabled:no-underline cursor-pointer flex items-center gap-1"
-                    >
-                      {isSendingOtp ? 'Sending code...' : otpSent ? 'Resend OTP' : 'Verify via OTP'}
-                    </button>
-                  )}
-                </div>
+                <label className="block text-xs font-bold text-[#172033] mb-1.5">
+                  {role === 'hospital' ? 'Blood Bank Emergency Desk Phone' : 'Phone Number (Protected)'}
+                </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -508,27 +406,9 @@ export default function RegisterPage() {
                     required
                     placeholder="+91 98765 43210"
                     value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      if (isPhoneVerified) setIsPhoneVerified(false);
-                      if (otpSent) setOtpSent(false);
-                    }}
-                    className={`w-full pl-10 pr-24 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${
-                      isPhoneVerified
-                        ? 'border-emerald-300 bg-emerald-50/30 focus:ring-emerald-500/20 focus:border-emerald-500'
-                        : 'border-slate-200 focus:ring-[#C1123F]/20 focus:border-[#C1123F]'
-                    }`}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#C1123F]/20 focus:border-[#C1123F]"
                   />
-                  {!isPhoneVerified && (
-                    <button
-                      type="button"
-                      disabled={isSendingOtp || phone.trim().length < 8}
-                      onClick={() => handleSendOtp()}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-[#C1123F] border border-rose-200 rounded-lg transition-colors disabled:opacity-40 cursor-pointer"
-                    >
-                      {isSendingOtp ? 'Sending...' : otpSent ? 'Resend' : 'Send OTP'}
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -708,21 +588,6 @@ export default function RegisterPage() {
           </div>
         </div>
       </motion.div>
-
-      {/* Phone OTP Verification Modal */}
-      <OtpModal
-        isOpen={isOtpModalOpen}
-        phone={phone}
-        onClose={() => setIsOtpModalOpen(false)}
-        onChangePhone={() => {
-          setIsOtpModalOpen(false);
-          setIsPhoneVerified(false);
-        }}
-        onSendOtp={() => handleSendOtp(phone)}
-        onVerifyOtp={(code) => handleVerifyOtp(code)}
-        isSending={isSendingOtp}
-        isVerifying={isVerifyingOtp}
-      />
     </div>
   );
 }

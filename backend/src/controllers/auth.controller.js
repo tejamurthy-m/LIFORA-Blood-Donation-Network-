@@ -104,52 +104,53 @@ export const authController = {
     }
   },
 
-  // POST /api/v1/auth/send-otp and /api/v1/auth/phone/send-otp
+  // POST /api/v1/auth/send-otp and /api/v1/auth/phone/send-otp (verification removed)
   async sendPhoneOtp(req, res, next) {
     try {
-      const phone = req.body.phoneNumber || req.body.phone || req.user?.phone;
-      const purpose = req.body.purpose || 'REGISTRATION';
-      const result = await otpService.sendPhoneOtp({ phone, purpose });
-      res.status(200).json(result);
+      res.status(200).json({
+        success: true,
+        verified: true,
+        message: 'OTP verification is not required.',
+      });
     } catch (error) {
       next(error);
     }
   },
 
-  // POST /api/v1/auth/verify-otp and /api/v1/auth/phone/verify-otp
+  // POST /api/v1/auth/verify-otp and /api/v1/auth/phone/verify-otp (verification removed)
   async verifyPhoneOtp(req, res, next) {
     try {
-      const phone = req.body.phoneNumber || req.body.phone || req.user?.phone;
-      const { otp, purpose = 'REGISTRATION' } = req.body;
-      const result = await otpService.verifyPhoneOtp({
-        phone,
-        otp,
-        purpose,
-        currentUser: req.user,
+      res.status(200).json({
+        success: true,
+        verified: true,
+        message: 'Phone number verified successfully.',
       });
-      res.status(200).json(result);
     } catch (error) {
       next(error);
     }
   },
 
-  // POST /api/v1/auth/email/send-verification
+  // POST /api/v1/auth/email/send-verification (verification removed)
   async sendEmailVerification(req, res, next) {
     try {
-      const { email } = req.body;
-      const result = await otpService.sendEmailVerification(email || req.user?.email);
-      res.status(200).json(result);
+      res.status(200).json({
+        success: true,
+        verified: true,
+        message: 'Email verification is not required.',
+      });
     } catch (error) {
       next(error);
     }
   },
 
-  // POST /api/v1/auth/email/verify
+  // POST /api/v1/auth/email/verify (verification removed)
   async verifyEmail(req, res, next) {
     try {
-      const { email, code } = req.body;
-      const result = await otpService.verifyEmailCode(email || req.user?.email, code, req.user);
-      res.status(200).json(result);
+      res.status(200).json({
+        success: true,
+        verified: true,
+        message: 'Email verified successfully.',
+      });
     } catch (error) {
       next(error);
     }
