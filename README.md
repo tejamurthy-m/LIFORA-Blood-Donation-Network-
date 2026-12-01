@@ -327,10 +327,4 @@ LIFORA aims to:
 
 Developed as a collaborative full-stack project focused on real-world healthcare coordination, modern web development and digital innovation.
 
----
 
-## 📜 License
-
-This project is developed as part of the LIFORA Blood Donation Network initiative.
-
-All rights reserved unless otherwise specified.
