@@ -1,146 +1,336 @@
-# LIFORA – Complete Blood Donation Network
+# 🩸 LIFORA — Every Drop Connects. Every Life Matters.
 
-> **Tagline:** *Every Drop Connects. Every Life Matters.*
+<p align="center">
+  <strong>A smarter, connected blood donation network built to bring donors, recipients and hospitals together.</strong>
+</p>
 
-**LIFORA** is an enterprise-grade full-stack healthcare network uniting voluntary blood donors, patients/recipients, and accredited hospital blood centres in real time. Designed with a modern healthcare startup aesthetic, it prioritizes emergency dispatch speed, donor confidentiality, spatial proximity matching, certified medical report verification, and clinical hemovigilance compliance.
-
----
-
-## 🛠️ Complete Full-Stack Technology Stack
-
-| Layer | Technology | Details |
-|---|---|---|
-| **Frontend** | React 19 + Vite 8 | Modern React architecture with Tailwind CSS v4 |
-| **Backend API** | Node.js + Express.js (ESM) | High-performance RESTful API with helmet, CORS, rate limiting, Winston logging |
-| **Database** | PostgreSQL hosted on Supabase | 13 relational models with UUIDs, indexes, constraints, and cascading rules |
-| **ORM** | Prisma Client v6.19 | Schema management, type safety, seeders, and migrations |
-| **Authentication** | JWT + bcryptjs (12 rounds) | Dual-token authentication (Access Token + Refresh Token rotation), RBAC |
-| **Real-Time Communication** | Socket.IO v4.8 | Low-latency bi-directional WebSocket events with room multiplexing |
-| **Email Notifications** | Nodemailer v10.6 | Formatted HTML emergency dispatch alerts and verification receipts |
-| **File Storage** | Supabase Storage Bucket | Private medical document uploads with presigned temporary URLs |
-| **Interactive Mapping** | Leaflet + OpenStreetMap | Spatial radius search and interactive donor coordinates |
-| **Data Analytics** | Recharts | Blood inventory metrics, fulfillment rates, and operational trends |
+<p align="center">
+  <a href="https://lifora-blood-donation-network.vercel.app/">🌐 Live Demo</a> •
+  <a href="https://github.com/tejamurthy-m/LIFORA-Blood-Donation-Network-">💻 GitHub Repository</a>
+</p>
 
 ---
 
-## 🚀 Architectural Phases Completed
+## 📌 About LIFORA
 
-- **Phase 0 – Architecture & Audit:** Comprehensive repository audit, schema specification in `docs/BACKEND_IMPLEMENTATION_PLAN.md`.
-- **Phase 1 – Backend Foundation:** Express ESM server with security headers, centralized error handler, rate limiters, Winston logger.
-- **Phase 2 – Database & Prisma Setup:** 13-model normalized PostgreSQL schema deployed to Supabase with demo seeder.
-- **Phase 3 – JWT Authentication & RBAC:** Multi-role authentication (Donor, Recipient, Hospital Staff, Admin), password hashing, token rotation.
-- **Phase 4 – Donor Management API:** Haversine geospatial search, blood group compatibility engine, privacy-shielded donor profiles.
-- **Phase 5 – Medical Verification & Storage:** Supabase Storage integration with signed report URLs, clinical review workflow.
-- **Phase 6 – Blood Requests & Matching Engine:** Public tracking codes (`LIF-xxxx`), 4-step live timelines, donor response management.
-- **Phase 7 – Hospital Portal API:** Single shared hospital portal with staff roster, arrivals tracking, and clinical phlebotomy recording.
-- **Phase 8 – Real-Time Sockets & Email:** Socket.IO server, room multiplexing (`user:*`, `hospital:*`, `request:*`), Nodemailer dispatchers.
-- **Phase 9 – Full-Stack React Integration:** Decoupled service layer (`api.js`, `authService.js`, `requestService.js`, `donorService.js`, `hospitalPortalService.js`).
-- **Phase 10 – Verification & Test Suite:** 59 automated test suites with 100% pass rate.
+**LIFORA** is a full-stack blood donation coordination platform designed to bridge the gap between blood donors, recipients and hospitals through a centralized digital network.
+
+Finding compatible blood donors during emergencies can be challenging due to fragmented information, delayed communication and inefficient coordination. LIFORA aims to simplify this process through donor discovery, blood request management, hospital operations, real-time notifications and location-based matching.
+
+Built with a modern web technology stack, LIFORA focuses on accessibility, efficient coordination, privacy-conscious donor management and streamlined hospital workflows.
+
+> **Every Drop Connects. Every Life Matters.**
 
 ---
 
-## 🔑 Pre-Seeded Accounts & Test Credentials
+## ✨ Features
 
-The database comes pre-seeded with verified test accounts across all three portals:
+### 🩸 Donor Network
+- Donor registration and profile management.
+- Blood group-based donor discovery.
+- Location-based donor search.
+- Blood compatibility-based matching.
+- Donor availability management.
+- Donation history and tracking.
 
-| Portal | Role | Email | Password | Details |
-|---|---|---|---|---|
-| **Donor Portal** | Donor | `donor@lifora.org` | `donor123` | Dr. Aryan Sharma (O+, Mumbai, 9 Donations, Verified) |
-| **Recipient Portal** | Recipient | `recipient@lifora.org` | `recipient123` | Priya Nair (Bangalore, Active Blood Requests) |
-| **Hospital Portal** | Hospital Admin | `hospital@lifora.org` | `hospital123` | Dr. Anita Joshi (Lilavati Hospital Transfusion Head) |
-| **Hospital Portal** | Medical Staff | `medical@lilavati.org` | `hospital123` | Dr. Vikram Malhotra (Phlebotomy & Donor Screening) |
-| **Hospital Portal** | Donor Coordinator | `coordinator@lilavati.org` | `hospital123` | Sneha Fernandez (Community Donor Outreach) |
-| **Hospital Portal** | Request Manager | `requests@lilavati.org` | `hospital123` | Rajesh Kadam (Emergency Requisitions Desk) |
-| **Central Admin** | Super Admin | `admin@lifora.org` | `admin123` | Central Dispatch Operations Team |
+### 🚨 Blood Request Management
+- Create and manage blood requests.
+- Track request progress through a structured timeline.
+- Unique tracking codes for blood requests.
+- Manage donor responses.
+- Coordinate emergency blood requirements.
+
+### 🏥 Hospital Portal
+- Dedicated hospital management portal.
+- Hospital staff management and assignments.
+- Blood request coordination.
+- Donor arrival tracking.
+- Donation and phlebotomy-related operational records.
+
+### 🔐 Authentication & Security
+- JWT-based authentication.
+- Access token and refresh token mechanisms.
+- Role-based access control.
+- Password hashing with bcrypt.
+- Protected routes and API endpoints.
+- Rate limiting and security middleware.
+
+### ⚡ Real-Time Communication
+- Socket.IO-based communication.
+- Real-time updates for relevant workflows.
+- Event-based notification infrastructure.
+- Room-based communication architecture.
+
+### 📍 Interactive Maps
+- Interactive maps using Leaflet and OpenStreetMap.
+- Location-aware donor discovery.
+- Geographic donor matching.
+
+### 📄 Medical Verification
+- Medical document upload infrastructure.
+- Supabase Storage integration.
+- Temporary signed URLs for protected documents.
+- Medical report verification workflows.
+
+### 📊 Analytics & Dashboard
+- Blood request and inventory-related metrics.
+- Operational analytics.
+- Donation and fulfillment insights.
+- Data visualization using Recharts.
 
 ---
 
-## 🏃 Running the Application Locally
+## 🛠️ Tech Stack
 
-### 1. Backend Server Setup
+| Category | Technologies |
+|---|---|
+| Frontend | React 19, Vite 8 |
+| Styling | Tailwind CSS v4 |
+| Backend | Node.js, Express.js |
+| Database | PostgreSQL, Supabase |
+| ORM | Prisma 6 |
+| Authentication | JWT, bcryptjs |
+| Real-Time | Socket.IO |
+| Email | Nodemailer |
+| File Storage | Supabase Storage |
+| Maps | Leaflet, OpenStreetMap |
+| Data Visualization | Recharts |
+| API Security | Helmet, CORS, Rate Limiting |
+| Logging | Winston |
+| Deployment | Vercel |
+
+---
+
+## 🏗️ Architecture
+
+LIFORA follows a decoupled full-stack architecture.
+
+```mermaid
+flowchart TD
+    A[React Frontend] --> B[REST API]
+    A --> C[Socket.IO]
+    B --> D[Express Backend]
+    C --> D
+    D --> E[Prisma ORM]
+    E --> F[PostgreSQL / Supabase]
+    D --> G[Supabase Storage]
+    D --> H[Email Notifications]
+    A --> I[Leaflet / OpenStreetMap]
+    A --> J[Recharts Analytics]
+```
+
+The frontend communicates with the backend through REST APIs and real-time Socket.IO connections. The backend manages authentication, business logic, database operations, verification workflows and notification services.
+
+---
+
+## 📂 Project Structure
+
+```text
+LIFORA-Blood-Donation-Network/
+│
+├── backend/
+│   ├── prisma/
+│   │   ├── schema.prisma
+│   │   └── seed.js
+│   │
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── validators/
+│   │   ├── app.js
+│   │   └── server.js
+│   │
+│   └── tests/
+│
+├── docs/
+│   └── BACKEND_IMPLEMENTATION_PLAN.md
+│
+├── public/
+│
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── pages/
+│   ├── routes/
+│   └── services/
+│
+├── .env.example
+├── .gitignore
+├── index.html
+├── package.json
+├── package-lock.json
+├── vercel.json
+└── vite.config.js
+```
+
+---
+
+## 🚀 Getting Started
+
+Follow these steps to run LIFORA locally.
+
+### Prerequisites
+
+Make sure you have the following installed:
+
+- Node.js
+- npm
+- Git
+- PostgreSQL / Supabase account
+- Required environment variables
+
+### 1. Clone the Repository
+
 ```bash
-# Navigate to backend directory
-cd backend
+git clone https://github.com/tejamurthy-m/LIFORA-Blood-Donation-Network-.git
+```
 
-# Install dependencies
+```bash
+cd LIFORA-Blood-Donation-Network-
+```
+
+### 2. Install Frontend Dependencies
+
+```bash
 npm install
+```
 
-# Seed the database (Supabase PostgreSQL)
+### 3. Configure Environment Variables
+
+Create a `.env` file in the project root for frontend configuration.
+
+Use `.env.example` as the template.
+
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
+VITE_APP_NAME="LIFORA – Blood Donation Network"
+VITE_APP_TAGLINE="Every Drop Connects. Every Life Matters."
+```
+
+### 4. Configure Backend
+
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Install backend dependencies:
+
+```bash
+npm install
+```
+
+Configure the backend environment variables using the backend's environment configuration and required service credentials.
+
+### 5. Configure the Database
+
+Configure your PostgreSQL/Supabase database connection and required storage settings.
+
+Run the database setup and migrations according to the backend configuration.
+
+### 6. Seed the Database
+
+```bash
 npm run seed
+```
 
-# Run automated test suite (59 tests)
-npm test
+### 7. Start the Backend
 
-# Start the Express API + Socket.IO server on port 5000
+```bash
 npm start
 ```
 
-### 2. Frontend Application Setup
-```bash
-# In project root
-npm install
+The backend API and Socket.IO server run on the configured server port.
 
-# Start Vite React development server on port 5173
+### 8. Start the Frontend
+
+Open a separate terminal in the project root:
+
+```bash
 npm run dev
 ```
 
-Open your browser at **`http://localhost:5173`**.
+Open the development URL displayed by Vite in your browser.
 
 ---
 
-## 📁 Repository Structure
+## 🧪 Testing
 
-```
-FullStack_Proj/
-├── backend/                             # Complete Node.js + Express + Prisma Backend
-│   ├── prisma/
-│   │   ├── schema.prisma                # 13 relational entities (PostgreSQL)
-│   │   └── seed.js                      # Database seeder
-│   ├── src/
-│   │   ├── config/                      # Environment, database, logger, storage, socket
-│   │   ├── controllers/                 # REST controllers (auth, donor, request, hospital, verification, notif)
-│   │   ├── middleware/                  # JWT authenticate, RBAC requireRole, error handling
-│   │   ├── routes/                      # API v1 routes
-│   │   ├── services/                    # Core business logic & database queries
-│   │   ├── utils/                       # Haversine distance, blood compatibility matrix, tokens
-│   │   ├── validators/                  # Zod input schemas
-│   │   ├── app.js                       # Express application factory
-│   │   └── server.js                    # HTTP + WebSocket server bootstrap
-│   └── tests/                           # 59 automated test cases across 8 suites
-├── src/                                 # Existing React 19 Frontend (UI/UX 100% Preserved)
-│   ├── components/                      # UI components (common, donor, recipient, hospital, landing)
-│   ├── context/                         # AuthContext, ToastContext
-│   ├── pages/                           # Application views (Home, Auth, FindDonors, Dashboards)
-│   ├── routes/                          # AppRoutes (React Router v7)
-│   └── services/                        # Full-stack API clients (api.js, authService.js, requestService.js, etc.)
-├── docs/
-│   └── BACKEND_IMPLEMENTATION_PLAN.md   # Architectural design document
-├── package.json
-└── README.md
+LIFORA includes an automated backend testing suite covering major backend modules.
+
+Testing coverage includes:
+
+- Health endpoints.
+- Database integration.
+- Authentication and authorization.
+- Donor management and search.
+- Medical document storage and verification.
+- Blood request workflows.
+- Hospital portal operations.
+- Real-time communication and notifications.
+
+The project's documented test results report **59 passing tests across 14 suites**.
+
+Run the test suite from the backend directory:
+
+```bash
+npm test
 ```
 
 ---
 
-## 🧪 Automated Test Suite Results
+## 🔒 Security Considerations
 
-```
-✔ LIFORA Phase 1 Health Endpoint Tests (4 tests)
-✔ LIFORA Phase 2 Supabase PostgreSQL Database Integration Tests (6 tests)
-✔ LIFORA Phase 3 Authentication & Authorization Tests (8 tests)
-✔ LIFORA Phase 4 Donor Management & Search API Tests (7 tests)
-✔ LIFORA Phase 5 Medical Report Storage & Verification Tests (7 tests)
-✔ LIFORA Phase 6 Blood Requests & Matching Engine Tests (6 tests)
-✔ LIFORA Phase 7 Hospital Portal & Staff Operations API Tests (13 tests)
-✔ LIFORA Phase 8 Real-time Socket.IO & Notification Tests (8 tests)
+- Password hashing using bcrypt.
+- JWT-based authentication and authorization.
+- Role-based access control.
+- Rate limiting for API protection.
+- Security headers through Helmet.
+- Input validation.
+- Protected medical document access.
+- Environment-based configuration.
 
-ℹ tests 59
-ℹ suites 14
-ℹ pass 59
-ℹ fail 0
-```
+**Never commit your `.env` files or expose database credentials, JWT secrets, email credentials or private API keys.**
 
 ---
 
-## 🛡️ License
+## 🌐 Deployment
 
-This project was developed for the LIFORA Blood Donation Network. All rights reserved.
+Explore the live application:
+
+### [🚀 Visit LIFORA](https://lifora-blood-donation-network.vercel.app/)
+
+### [💻 View Source Code](https://github.com/tejamurthy-m/LIFORA-Blood-Donation-Network-)
+
+---
+
+## 🎯 Project Goals
+
+LIFORA aims to:
+
+- Reduce the time required to find compatible blood donors.
+- Improve coordination between recipients, donors and hospitals.
+- Digitize blood request and donor response workflows.
+- Provide location-aware donor discovery.
+- Enable structured hospital operations.
+- Support transparent request tracking.
+- Build a scalable digital blood donation ecosystem.
+
+---
+
+## 👥 Team & Development
+
+Developed as a collaborative full-stack project focused on real-world healthcare coordination, modern web development and digital innovation.
+
+---
+
+## 📜 License
+
+This project is developed as part of the LIFORA Blood Donation Network initiative.
+
+All rights reserved unless otherwise specified.
