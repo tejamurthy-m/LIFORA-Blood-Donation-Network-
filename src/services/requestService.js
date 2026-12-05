@@ -82,7 +82,7 @@ export const requestService = {
   async getRequests(filters = {}) {
     try {
       const res = await api.get('/requests', { params: filters });
-      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+      if (res.data?.success && Array.isArray(res.data.data)) {
         return res.data.data;
       }
     } catch (e) {

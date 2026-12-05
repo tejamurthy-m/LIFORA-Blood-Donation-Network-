@@ -30,13 +30,22 @@ export default function HospitalPortal() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [hospitalState, setHospitalState] = useState(getStoredHospitalData);
+  const [hospitalState, setHospitalState] = useState(() => getStoredHospitalData(user));
   const [isCreateRequestOpen, setIsCreateRequestOpen] = useState(false);
 
-  // Sync state on load
+  // Sync state on load or when logged-in user/hospital changes
   useEffect(() => {
-    setHospitalState(getStoredHospitalData());
-  }, []);
+    let isMounted = true;
+    setHospitalState(getStoredHospitalData(user));
+    hospitalPortalService.getHospitalState(user).then((data) => {
+      if (isMounted && data) {
+        setHospitalState(data);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.id, user?.hospitalId]);
 
   // Determine current active view based on path
   const path = location.pathname;

@@ -613,22 +613,134 @@ export const INITIAL_HOSPITAL_DATA = {
   ],
 };
 
-// LocalStorage helpers
-export const getStoredHospitalData = () => {
-  const stored = localStorage.getItem(HOSPITAL_DATA_KEY);
+const getCurrentAuthUser = (explicitUser = null) => {
+  if (explicitUser) return explicitUser;
+  try {
+    return JSON.parse(localStorage.getItem('lifora_current_user') || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const isDemoHospitalUser = (user) => {
+  if (!user) return true;
+  const email = (user.email || '').toLowerCase();
+  return (
+    email === 'hospital@lifora.org' ||
+    email.endsWith('@lilavati.org') ||
+    user.hospitalId === 'hosp-1' ||
+    String(user.id || '').startsWith('user_hospital')
+  );
+};
+
+const getHospitalStorageKey = (explicitUser = null) => {
+  const user = getCurrentAuthUser(explicitUser);
+  if (isDemoHospitalUser(user)) {
+    return HOSPITAL_DATA_KEY;
+  }
+  const scopeId = user.hospitalId || user.id;
+  return `${HOSPITAL_DATA_KEY}_${scopeId}`;
+};
+
+const normalizeVerificationStatus = (raw) => {
+  if (!raw) return 'Pending';
+  const upper = String(raw).toUpperCase();
+  if (upper === 'VERIFIED') return 'Verified';
+  if (upper === 'REJECTED') return 'Rejected';
+  if (upper === 'SUSPENDED') return 'Suspended';
+  return 'Pending';
+};
+
+const createInitialHospitalDataForUser = (user) => {
+  const staffRoleKey = user?.staffRole || 'hospital_admin';
+  const roleLabelMap = {
+    hospital_admin: 'Hospital Admin',
+    request_manager: 'Request Manager',
+    donor_coordinator: 'Donor Coordinator',
+    medical_staff: 'Medical Staff',
+  };
+  const displayName = user?.name || user?.fullName || 'Hospital Administrator';
+  const hospName = user?.hospitalName || displayName;
+  return {
+    profile: {
+      id: user?.hospitalId || `hosp-${user?.id || Date.now()}`,
+      name: hospName,
+      licenseNumber: user?.hospitalLicense || 'PENDING-REVIEW',
+      registrationNumber: `REG-${String(user?.id || '0001').slice(0, 6).toUpperCase()}`,
+      address: user?.area ? `${user.area}, ${user.city || ''}` : (user?.city || 'India'),
+      city: user?.city || 'Bangalore',
+      state: '',
+      pincode: '',
+      contactPhone: user?.phone || '',
+      officialEmail: user?.email || '',
+      verificationStatus: normalizeVerificationStatus(user?.hospitalVerificationStatus),
+      accreditation: 'Registered Blood Centre',
+      bedCapacity: 200,
+      logo: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=150&auto=format&fit=crop&q=80',
+      bloodBankHead: {
+        name: displayName,
+        qualification: 'MD (Transfusion Medicine)',
+        phone: user?.phone || '',
+        email: user?.email || '',
+      },
+      facilities: ['Whole Blood', 'Packed Red Blood Cells (PRBC)'],
+    },
+    staff: [
+      {
+        id: user?.id || 'staff-admin-1',
+        name: displayName,
+        email: user?.email || '',
+        role: staffRoleKey,
+        roleLabel: roleLabelMap[staffRoleKey] || 'Hospital Admin',
+        department: user?.department || 'Transfusion Medicine & Blood Centre',
+        phone: user?.phone || '',
+        status: 'active',
+        joinedDate: new Date().toISOString().split('T')[0],
+        lastActive: 'Just now',
+      },
+    ],
+    requests: [],
+    donorResponses: [],
+    arrivals: [],
+    donations: [],
+    bloodRequirements: [],
+    notifications: [],
+    auditLogs: [
+      {
+        id: `log-${Date.now()}`,
+        action: 'Hospital Account Initialized',
+        actor: `${displayName} (${roleLabelMap[staffRoleKey] || 'Hospital Admin'})`,
+        target: hospName,
+        time: 'Just now',
+      },
+    ],
+  };
+};
+
+// LocalStorage helpers (scoped per hospital account)
+export const getStoredHospitalData = (explicitUser = null) => {
+  const user = getCurrentAuthUser(explicitUser);
+  const storageKey = getHospitalStorageKey(user);
+  const stored = localStorage.getItem(storageKey);
   if (!stored) {
-    localStorage.setItem(HOSPITAL_DATA_KEY, JSON.stringify(INITIAL_HOSPITAL_DATA));
-    return INITIAL_HOSPITAL_DATA;
+    const initial = isDemoHospitalUser(user)
+      ? INITIAL_HOSPITAL_DATA
+      : createInitialHospitalDataForUser(user);
+    localStorage.setItem(storageKey, JSON.stringify(initial));
+    return initial;
   }
   try {
     return JSON.parse(stored);
   } catch {
-    return INITIAL_HOSPITAL_DATA;
+    return isDemoHospitalUser(user)
+      ? INITIAL_HOSPITAL_DATA
+      : createInitialHospitalDataForUser(user);
   }
 };
 
-export const saveStoredHospitalData = (data) => {
-  localStorage.setItem(HOSPITAL_DATA_KEY, JSON.stringify(data));
+export const saveStoredHospitalData = (data, explicitUser = null) => {
+  const storageKey = getHospitalStorageKey(explicitUser);
+  localStorage.setItem(storageKey, JSON.stringify(data));
 };
 
 // ROLE-BASED ACCESS CONTROL (RBAC) DEFINITIONS
@@ -698,10 +810,58 @@ export const hasPermission = (staffRole, permission) => {
 
 // Service API layer for Hospital Management Portal
 export const hospitalPortalService = {
-  // Get all hospital state
-  async getHospitalState() {
+  // Get all hospital state (syncs with backend for non-demo accounts)
+  async getHospitalState(explicitUser = null) {
+    const user = getCurrentAuthUser(explicitUser);
+    const localState = getStoredHospitalData(user);
+
+    const token = localStorage.getItem('lifora_auth_token') || localStorage.getItem('lifora_token');
+    if (token && !token.startsWith('jwt_demo_') && user && !isDemoHospitalUser(user)) {
+      try {
+        const [profileRes, staffRes, reqsRes, arrivalsRes, donationsRes, reqtsRes] = await Promise.allSettled([
+          api.get('/hospitals/portal/profile'),
+          api.get('/hospitals/portal/staff'),
+          api.get('/hospitals/portal/requests'),
+          api.get('/hospitals/portal/arrivals'),
+          api.get('/hospitals/portal/donations'),
+          api.get('/hospitals/portal/requirements'),
+        ]);
+
+        const merged = { ...localState };
+
+        if (profileRes.status === 'fulfilled' && profileRes.value.data?.data) {
+          const p = profileRes.value.data.data;
+          merged.profile = {
+            ...merged.profile,
+            ...p,
+            verificationStatus: normalizeVerificationStatus(p.verificationStatus || p.status || merged.profile.verificationStatus),
+          };
+        }
+        if (staffRes.status === 'fulfilled' && Array.isArray(staffRes.value.data?.data)) {
+          merged.staff = staffRes.value.data.data;
+        }
+        if (reqsRes.status === 'fulfilled' && Array.isArray(reqsRes.value.data?.data)) {
+          merged.requests = reqsRes.value.data.data;
+        }
+        if (arrivalsRes.status === 'fulfilled' && Array.isArray(arrivalsRes.value.data?.data)) {
+          merged.arrivals = arrivalsRes.value.data.data;
+        }
+        if (donationsRes.status === 'fulfilled' && Array.isArray(donationsRes.value.data?.data)) {
+          merged.donations = donationsRes.value.data.data;
+        }
+        if (reqtsRes.status === 'fulfilled' && Array.isArray(reqtsRes.value.data?.data)) {
+          merged.bloodRequirements = reqtsRes.value.data.data;
+        }
+
+        saveStoredHospitalData(merged, user);
+        return merged;
+      } catch (e) {
+        console.warn('Backend hospital portal sync failed, using scoped local store:', e.message);
+      }
+    }
+
     await simulatedDelay(100);
-    return getStoredHospitalData();
+    return localState;
   },
 
   // Reset demo state

@@ -49,7 +49,8 @@ export default function RecipientDashboard() {
     let isMounted = true;
 
     const fetchRequests = () => {
-      requestService.getRequests().then((data) => {
+      const params = user?.id ? { requesterId: user.id } : {};
+      requestService.getRequests(params).then((data) => {
         if (isMounted) {
           setRequests(data);
           setLoading(false);
@@ -82,7 +83,7 @@ export default function RecipientDashboard() {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('lifora:request_updated', fetchRequests);
     };
-  }, [user?.city]);
+  }, [user?.city, user?.id]);
 
   const handleCopyCode = (code) => {
     navigator.clipboard.writeText(code);
@@ -155,7 +156,14 @@ export default function RecipientDashboard() {
           </div>
 
           <div className="space-y-6">
-            {requests.map((req) => (
+            {requests.length === 0 ? (
+              <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500">
+                <Compass className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <p className="font-bold text-slate-700">No active blood requests to track yet.</p>
+                <p className="mt-1">Create a new blood requisition to monitor real-time donor responses and hospital dispatch.</p>
+              </div>
+            ) : (
+              requests.map((req) => (
               <div key={req.id} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -219,7 +227,8 @@ export default function RecipientDashboard() {
                   })}
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -258,7 +267,14 @@ export default function RecipientDashboard() {
         </div>
 
         <div className="space-y-4">
-          {requests.map((req) => (
+          {requests.length === 0 ? (
+            <div className="p-8 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
+              <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              <p className="font-bold text-slate-700">You have not created any blood requisitions yet.</p>
+              <p className="mt-1">Click &quot;New Requisition&quot; or &quot;Emergency Alert&quot; above to submit a request.</p>
+            </div>
+          ) : (
+            requests.map((req) => (
             <div
               key={req.id}
               className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-4"
@@ -362,7 +378,8 @@ export default function RecipientDashboard() {
                 </div>
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
     );
