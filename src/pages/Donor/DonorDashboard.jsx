@@ -254,6 +254,23 @@ export default function DonorDashboard() {
 
   const donorName = user?.name || user?.fullName || 'Lifesaver Donor';
 
+  const DONOR_COMPATIBILITY_MAP = {
+    'O-': ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'],
+    'O+': ['O+', 'A+', 'B+', 'AB+'],
+    'A-': ['A-', 'A+', 'AB-', 'AB+'],
+    'A+': ['A+', 'AB+'],
+    'B-': ['B-', 'B+', 'AB-', 'AB+'],
+    'B+': ['B+', 'AB+'],
+    'AB-': ['AB-', 'AB+'],
+    'AB+': ['AB+'],
+  };
+
+  const isBloodCompatible = (donorGroup, recipientGroup) => {
+    if (!donorGroup || !recipientGroup) return true;
+    const allowed = DONOR_COMPATIBILITY_MAP[donorGroup.toUpperCase()];
+    return allowed ? allowed.includes(recipientGroup.toUpperCase()) : true;
+  };
+
   const isAcceptedByMe = (r) => {
     if (r.acceptedByMe) return true;
     try {
@@ -264,18 +281,18 @@ export default function DonorDashboard() {
       }
     } catch {}
     if (Array.isArray(r.acceptedDonors)) {
+      const normalizedMe = donorName.trim().toLowerCase();
       return r.acceptedDonors.some((d) => {
         if (typeof d === 'string') {
-          return (
-            d.toLowerCase().includes(donorName.toLowerCase()) ||
-            donorName.toLowerCase().includes(d.toLowerCase())
-          );
+          return d.trim().toLowerCase() === normalizedMe;
         }
         if (d && typeof d === 'object') {
+          if (user?.id && d.id) {
+            return d.id === user.id;
+          }
           return (
-            d.id === user?.id ||
-            d.name?.toLowerCase().includes(donorName.toLowerCase()) ||
-            d.fullName?.toLowerCase().includes(donorName.toLowerCase())
+            d.name?.trim().toLowerCase() === normalizedMe ||
+            d.fullName?.trim().toLowerCase() === normalizedMe
           );
         }
         return false;
@@ -295,7 +312,12 @@ export default function DonorDashboard() {
   };
 
   const availableRequests = requests.filter(
-    (r) => !isAcceptedByMe(r) && !isDismissedByMe(r) && r.status !== 'Fulfilled' && r.status !== 'Closed'
+    (r) =>
+      !isAcceptedByMe(r) &&
+      !isDismissedByMe(r) &&
+      r.status !== 'Fulfilled' &&
+      r.status !== 'Closed' &&
+      isBloodCompatible(user?.bloodGroup, r.bloodGroup)
   );
 
   const pendingRequestsCount = availableRequests.length;
@@ -563,6 +585,7 @@ export default function DonorDashboard() {
             <RequestCard
               key={request.id}
               request={request}
+              isAccepted={isAcceptedByMe(request)}
               onAccept={handleAcceptRequest}
               onReject={handleRejectRequest}
               onViewDetails={(r) => setSelectedRequestDetails(r)}
@@ -803,6 +826,7 @@ export default function DonorDashboard() {
               <RequestCard
                 key={request.id}
                 request={request}
+                isAccepted={isAcceptedByMe(request)}
                 onAccept={handleAcceptRequest}
                 onReject={handleRejectRequest}
                 onViewDetails={(r) => setSelectedRequestDetails(r)}

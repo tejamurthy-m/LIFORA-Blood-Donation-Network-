@@ -9,9 +9,10 @@ export default function RequestCard({
   onReject,
   showActions = true,
   onViewDetails,
+  isAccepted = false,
 }) {
   const isEmergency = request.urgency?.toLowerCase() === 'emergency';
-  const hasAccepted = request.acceptedDonors && request.acceptedDonors.length > 0;
+  const hasAccepted = Boolean(isAccepted || request.acceptedByMe);
 
   return (
     <motion.div
