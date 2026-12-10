@@ -58,7 +58,7 @@ export default function RegisterPage() {
     setError('');
     try {
       if (role === 'hospital') {
-        // 1. Register hospital user account
+        // 1. Register hospital user account (pass licenseNumber & hospital metadata to backend)
         const user = await register({
           fullName,
           email,
@@ -69,6 +69,10 @@ export default function RegisterPage() {
           area: area.trim() || 'Central Healthcare Campus',
           isPhoneVerified: true,
           password,
+          licenseNumber: licenseNumber.trim().toUpperCase(),
+          bedCapacity: Number(bedCapacity) || 200,
+          headName: headName.trim() || fullName.trim(),
+          headQualification: headQualification.trim() || 'MD (Transfusion Medicine)',
         });
 
         // 2. Add hospital registration record in hospitalService with Pending status
@@ -77,7 +81,7 @@ export default function RegisterPage() {
           licenseNumber: licenseNumber.trim().toUpperCase(),
           address: area ? `${area}, ${city}` : city,
           city,
-          state: 'Maharashtra',
+          state: 'Karnataka',
           contactPhone: phone,
           contactEmail: email,
           bedCapacity: Number(bedCapacity) || 200,
@@ -87,11 +91,11 @@ export default function RegisterPage() {
           notes: 'Submitted via portal registration. Awaiting platform operator review.',
         });
 
-        // 3. Initialize current hospital profile with Pending verification status
-        const currentData = getStoredHospitalData();
+        // 3. Initialize current hospital profile with Pending verification status (scoped to this hospital)
+        const currentData = getStoredHospitalData(user);
         currentData.profile = {
           ...currentData.profile,
-          id: newHospital.id,
+          id: user?.hospitalId || newHospital.id,
           name: fullName,
           licenseNumber: licenseNumber.trim().toUpperCase(),
           registrationNumber: `REG-HOSP-${Date.now().toString().slice(-6)}`,
@@ -116,7 +120,7 @@ export default function RegisterPage() {
           time: 'Just now',
           notes: 'Initial registration application submitted. Status set to Pending review.',
         });
-        saveStoredHospitalData(currentData);
+        saveStoredHospitalData(currentData, user);
 
         addToast({
           title: 'Application Submitted!',
