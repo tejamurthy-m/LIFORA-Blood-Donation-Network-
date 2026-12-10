@@ -524,29 +524,54 @@ export const otpService = {
     if (!user) {
       return {
         success: true,
-        message: 'If an account exists with this email, a password reset token has been dispatched.',
+        message: 'If an account exists with this email, a password reset code has been dispatched.',
       };
     }
 
     const token = crypto.randomBytes(24).toString('hex');
     const resetCode = generateSecureNumericOtp(6);
-    const expiresAt = Date.now() + 60 * 60 * 1000;
+    const expiresAtDate = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+    const otpHash = await bcrypt.hash(resetCode, 10);
 
-    resetTokenStore.set(token, {
-      userId: user.id,
-      email: normalizedEmail,
-      resetCode,
-      expiresAt,
-    });
+    if (prisma?.otpVerification) {
+      // Invalidate any previous unconsumed password reset codes for this email
+      await prisma.otpVerification.updateMany({
+        where: {
+          phoneNumber: normalizedEmail,
+          purpose: 'PASSWORD_RESET',
+          consumedAt: null,
+        },
+        data: {
+          consumedAt: new Date(),
+        },
+      });
 
-    resetTokenStore.set(`code:${normalizedEmail}`, {
-      token,
-      userId: user.id,
-      resetCode,
-      expiresAt,
-    });
+      await prisma.otpVerification.create({
+        data: {
+          phoneNumber: normalizedEmail,
+          otpHash,
+          purpose: 'PASSWORD_RESET',
+          expiresAt: expiresAtDate,
+          attempts: 0,
+        },
+      });
+    } else {
+      const expiresAt = expiresAtDate.getTime();
+      resetTokenStore.set(token, {
+        userId: user.id,
+        email: normalizedEmail,
+        resetCode,
+        expiresAt,
+      });
+      resetTokenStore.set(`code:${normalizedEmail}`, {
+        token,
+        userId: user.id,
+        resetCode,
+        expiresAt,
+      });
+    }
 
-    logger.info(`[PASSWORD_RESET] Token generated for ${normalizedEmail}. Code: ${resetCode}`);
+    logger.info(`[PASSWORD_RESET] Code generated for ${normalizedEmail}.`);
 
     await emailService.sendPasswordResetToken({
       email: normalizedEmail,
@@ -556,7 +581,7 @@ export const otpService = {
 
     return {
       success: true,
-      message: 'Password reset instructions have been dispatched.',
+      message: 'Password reset instructions have been dispatched to your registered email.',
       ...(process.env.NODE_ENV !== 'production' ? { devResetCode: resetCode, devToken: token } : {}),
     };
   },
@@ -568,17 +593,99 @@ export const otpService = {
       throw new ApiError(400, 'New password must be at least 6 characters in length.');
     }
 
+    const normalizedEmail = (email || '').toLowerCase().trim();
+    const cleanCode = (resetCode || '').trim();
+
+    if (prisma?.otpVerification) {
+      if (!normalizedEmail || !cleanCode) {
+        throw new ApiError(400, 'Email and 6-digit reset code are required.', 'INVALID_RESET_TOKEN');
+      }
+
+      const otpRecord = await prisma.otpVerification.findFirst({
+        where: {
+          phoneNumber: normalizedEmail,
+          purpose: 'PASSWORD_RESET',
+          consumedAt: null,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (!otpRecord) {
+        throw new ApiError(400, 'Invalid or expired password reset code. Please request a new one.', 'INVALID_RESET_TOKEN');
+      }
+
+      if (new Date() > otpRecord.expiresAt) {
+        await prisma.otpVerification.update({
+          where: { id: otpRecord.id },
+          data: { consumedAt: new Date() },
+        });
+        throw new ApiError(400, 'Password reset code has expired. Please request a new one.', 'RESET_EXPIRED');
+      }
+
+      if (otpRecord.attempts >= 5) {
+        await prisma.otpVerification.update({
+          where: { id: otpRecord.id },
+          data: { consumedAt: new Date() },
+        });
+        throw new ApiError(400, 'Too many failed reset attempts. Please request a new code.', 'MAX_ATTEMPTS_EXCEEDED');
+      }
+
+      const isCodeValid = await bcrypt.compare(cleanCode, otpRecord.otpHash);
+      if (!isCodeValid) {
+        await prisma.otpVerification.update({
+          where: { id: otpRecord.id },
+          data: { attempts: { increment: 1 } },
+        });
+        throw new ApiError(400, 'Invalid password reset code. Please check your email and try again.', 'INVALID_RESET_TOKEN');
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { email: normalizedEmail },
+      });
+
+      if (!user) {
+        throw new ApiError(400, 'Account not found for this email.', 'USER_NOT_FOUND');
+      }
+
+      const passwordHash = await bcrypt.hash(newPassword, 12);
+
+      await prisma.$transaction([
+        prisma.user.update({
+          where: { id: user.id },
+          data: { passwordHash },
+        }),
+        prisma.refreshToken.deleteMany({
+          where: { userId: user.id },
+        }),
+        prisma.otpVerification.update({
+          where: { id: otpRecord.id },
+          data: {
+            verifiedAt: new Date(),
+            consumedAt: new Date(),
+          },
+        }),
+      ]);
+
+      logger.info(`Password successfully reset for user ${user.id} (${normalizedEmail}).`);
+
+      return {
+        success: true,
+        message: 'Password has been reset successfully. Please log in with your new credentials.',
+      };
+    }
+
+    // Fallback in-memory path if DB is unavailable
     let record = null;
     let foundKey = null;
 
     if (token && resetTokenStore.has(token)) {
       record = resetTokenStore.get(token);
       foundKey = token;
-    } else if (email && resetCode) {
-      const codeKey = `code:${email.toLowerCase().trim()}`;
+    } else if (normalizedEmail && cleanCode) {
+      const codeKey = `code:${normalizedEmail}`;
       if (resetTokenStore.has(codeKey)) {
         const candidate = resetTokenStore.get(codeKey);
-        if (candidate.resetCode === resetCode.trim()) {
+        if (candidate.resetCode === cleanCode) {
           record = candidate;
           foundKey = codeKey;
         }
@@ -594,25 +701,9 @@ export const otpService = {
       throw new ApiError(400, 'Password reset token has expired. Please request a new one.', 'RESET_EXPIRED');
     }
 
-    const passwordHash = await bcrypt.hash(newPassword, 12);
-
-    if (prisma?.user) {
-      await prisma.$transaction([
-        prisma.user.update({
-          where: { id: record.userId },
-          data: { passwordHash },
-        }),
-        prisma.refreshToken.deleteMany({
-          where: { userId: record.userId },
-        }),
-      ]);
-    }
-
     resetTokenStore.delete(foundKey);
     if (record.token) resetTokenStore.delete(record.token);
     resetTokenStore.delete(`code:${record.email}`);
-
-    logger.info(`Password successfully reset for user ${record.userId} (${record.email}).`);
 
     return {
       success: true,

@@ -404,38 +404,25 @@ export const authService = {
       const res = await api.post('/auth/forgot-password', { email });
       return res.data;
     } catch (e) {
-      if (e.response?.data?.error?.message) {
-        throw new Error(e.response.data.error.message);
-      }
-      await simulatedDelay(250);
-      return {
-        success: true,
-        message: 'Password reset link sent to your registered email address.',
-      };
+      const msg =
+        e.response?.data?.error?.message ||
+        e.response?.data?.message ||
+        'Unable to dispatch password reset code. Please check your connection and try again.';
+      throw new Error(msg);
     }
   },
 
-  // Password reset execution
+  // Password reset execution (strictly verified by backend — never bypasses resetCode)
   async resetPassword({ email, token, resetCode, newPassword }) {
     try {
       const res = await api.post('/auth/reset-password', { email, token, resetCode, newPassword });
       return res.data;
     } catch (e) {
-      if (e.response?.data?.error?.message) {
-        throw new Error(e.response.data.error.message);
-      }
-      await simulatedDelay(250);
-      const users = getStoredUsers();
-      const cleanEmail = (email || '').trim().toLowerCase();
-      const idx = users.findIndex((u) => u.email.toLowerCase() === cleanEmail);
-      if (idx !== -1) {
-        users[idx].password = newPassword;
-        saveStoredUsers(users);
-      }
-      return {
-        success: true,
-        message: 'Password reset successfully. You can now log in with your new password.',
-      };
+      const msg =
+        e.response?.data?.error?.message ||
+        e.response?.data?.message ||
+        'Invalid or expired password reset code. Please try again.';
+      throw new Error(msg);
     }
   },
 

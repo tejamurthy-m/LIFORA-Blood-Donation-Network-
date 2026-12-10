@@ -24,6 +24,7 @@ export default function LoginPage() {
   const [newPassword, setNewPassword] = useState('');
   const [resetStep, setResetStep] = useState('request'); // 'request' | 'confirm'
   const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState('');
 
   const { login } = useAuth();
   const { addToast } = useToast();
@@ -32,6 +33,7 @@ export default function LoginPage() {
 
   const handleRequestReset = async (e) => {
     e.preventDefault();
+    setResetError('');
     setResetLoading(true);
     try {
       const res = await authService.forgotPassword(resetEmail);
@@ -49,6 +51,7 @@ export default function LoginPage() {
         });
       }
     } catch (err) {
+      setResetError(err.message || 'Failed to send reset code.');
       addToast({
         title: 'Request Failed',
         message: err.message,
@@ -61,6 +64,7 @@ export default function LoginPage() {
 
   const handlePerformReset = async (e) => {
     e.preventDefault();
+    setResetError('');
     setResetLoading(true);
     try {
       await authService.resetPassword({
@@ -80,6 +84,7 @@ export default function LoginPage() {
       setResetCode('');
       setNewPassword('');
     } catch (err) {
+      setResetError(err.message || 'Invalid or expired reset code.');
       addToast({
         title: 'Reset Failed',
         message: err.message,
@@ -438,6 +443,12 @@ export default function LoginPage() {
             <p className="text-xs text-slate-600">
               Enter the 6-digit reset code sent to <strong>{resetEmail}</strong> and specify your new password.
             </p>
+            {resetError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{resetError}</span>
+              </div>
+            )}
             <div>
               <label className="block text-xs font-bold text-[#172033] mb-1.5">6-Digit Reset Code</label>
               <input
