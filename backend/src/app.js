@@ -11,6 +11,7 @@ import apiV1Router from './routes/api.routes.js';
 
 export const createApp = () => {
   const app = express();
+  app.set('trust proxy', 1);
 
   // Security Headers
   app.use(helmet());
