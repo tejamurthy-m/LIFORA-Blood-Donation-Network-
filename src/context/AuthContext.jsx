@@ -79,66 +79,59 @@ export const AuthProvider = ({ children }) => {
     super_admin: ['admin@lifora.org', 'admin123'],
   };
 
-  // Quick switcher for demo evaluators to switch roles on the fly (obtains real JWT when backend is live)
+  // Quick switcher for demo evaluators to switch roles instantaneously (refreshes real JWT in background)
   const switchDemoRole = async (targetRole) => {
-    const creds = DEMO_CREDENTIALS[targetRole];
-    if (creds) {
-      try {
-        const { user: loggedInUser } = await authService.login(creds[0], creds[1]);
-        setUser(loggedInUser);
-        return loggedInUser;
-      } catch {
-        // Fallback to local demo user if offline
-      }
-    }
-
     const users = getStoredUsers();
     let targetUser = users.find((u) => u.role === targetRole);
     if (!targetUser) {
       targetUser = users.find((u) => u.staffRole === targetRole);
     }
+
+    if (targetUser) {
+      localStorage.setItem('lifora_current_user', JSON.stringify(targetUser));
+      setUser(targetUser);
+    }
+
+    const creds = DEMO_CREDENTIALS[targetRole];
+    if (creds) {
+      // Authenticate in background so UI switches in 0ms while real JWT is stored for mutations
+      authService.login(creds[0], creds[1]).then(({ user: loggedInUser }) => {
+        if (loggedInUser) setUser(loggedInUser);
+      }).catch(() => {});
+      return targetUser || { role: targetRole, name: targetRole };
+    }
+
     if (targetUser) {
       const demoToken = `jwt_demo_${targetUser.role || 'user'}_${targetUser.id}`;
-      localStorage.setItem('lifora_current_user', JSON.stringify(targetUser));
       localStorage.setItem('lifora_auth_token', demoToken);
       localStorage.setItem('lifora_token', demoToken);
-      setUser(targetUser);
       return targetUser;
     }
     return null;
   };
 
-  // Quick staff role switcher within Hospital Portal
+  // Quick staff role switcher within Hospital Portal (instant UI switch + background JWT refresh)
   const switchStaffRole = async (staffRole) => {
     if (!user || user.role !== 'hospital') return null;
-    const creds = DEMO_CREDENTIALS[staffRole];
-    if (creds) {
-      try {
-        const { user: loggedInUser } = await authService.login(creds[0], creds[1]);
-        setUser(loggedInUser);
-        return loggedInUser;
-      } catch {
-        // Fallback to local demo user if offline
-      }
-    }
 
     const users = getStoredUsers();
     const matchingStaffUser = users.find((u) => u.role === 'hospital' && u.staffRole === staffRole);
-    const demoToken = `jwt_demo_hospital_${staffRole}`;
-    if (matchingStaffUser) {
-      localStorage.setItem('lifora_current_user', JSON.stringify(matchingStaffUser));
-      localStorage.setItem('lifora_auth_token', demoToken);
-      localStorage.setItem('lifora_token', demoToken);
-      setUser(matchingStaffUser);
-      return matchingStaffUser;
-    } else {
-      const updatedUser = { ...user, staffRole };
-      localStorage.setItem('lifora_current_user', JSON.stringify(updatedUser));
-      localStorage.setItem('lifora_auth_token', demoToken);
-      localStorage.setItem('lifora_token', demoToken);
-      setUser(updatedUser);
-      return updatedUser;
+    const immediateUser = matchingStaffUser || { ...user, staffRole };
+    localStorage.setItem('lifora_current_user', JSON.stringify(immediateUser));
+    setUser(immediateUser);
+
+    const creds = DEMO_CREDENTIALS[staffRole];
+    if (creds) {
+      authService.login(creds[0], creds[1]).then(({ user: loggedInUser }) => {
+        if (loggedInUser) setUser(loggedInUser);
+      }).catch(() => {});
+      return immediateUser;
     }
+
+    const demoToken = `jwt_demo_hospital_${staffRole}`;
+    localStorage.setItem('lifora_auth_token', demoToken);
+    localStorage.setItem('lifora_token', demoToken);
+    return immediateUser;
   };
 
   const value = {

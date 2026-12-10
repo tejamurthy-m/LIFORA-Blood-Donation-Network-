@@ -69,7 +69,7 @@ export default function DonorDashboard() {
     };
 
     fetchRequests();
-    const intervalId = setInterval(fetchRequests, 3000);
+    const intervalId = setInterval(fetchRequests, 15000);
 
     const handleStorageChange = (e) => {
       if (!e.key || e.key === 'lifora_blood_requests_data') {

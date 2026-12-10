@@ -13,9 +13,8 @@ const globalForPrisma = globalThis;
 
 export const prisma = globalForPrisma.prisma ?? prismaClientSingleton();
 
-if (config.env !== 'production') {
-  globalForPrisma.prisma = prisma;
-}
+// Reuse the Prisma connection pool across warm serverless invocations in all environments
+globalForPrisma.prisma = prisma;
 
 export const connectDatabase = async () => {
   try {

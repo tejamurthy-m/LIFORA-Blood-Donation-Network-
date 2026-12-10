@@ -74,7 +74,7 @@ export default function RecipientDashboard() {
       }
     });
 
-    const pollInterval = setInterval(fetchRequests, 2500);
+    const pollInterval = setInterval(fetchRequests, 15000);
 
     const handleStorageChange = (e) => {
       if (!e.key || e.key === 'lifora_blood_requests_data') {
