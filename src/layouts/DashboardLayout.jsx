@@ -84,8 +84,8 @@ export default function DashboardLayout({ title }) {
     }
   };
 
-  const handleSwitchRole = (newRole) => {
-    const switched = switchDemoRole(newRole);
+  const handleSwitchRole = async (newRole) => {
+    const switched = await switchDemoRole(newRole);
     setRoleSwitcherOpen(false);
     addToast({
       title: `Demo Persona: ${newRole.toUpperCase()}`,
@@ -99,8 +99,8 @@ export default function DashboardLayout({ title }) {
     }
   };
 
-  const handleStaffRoleSelect = (targetStaffRole) => {
-    const updated = switchStaffRole(targetStaffRole);
+  const handleStaffRoleSelect = async (targetStaffRole) => {
+    const updated = await switchStaffRole(targetStaffRole);
     setStaffSwitcherOpen(false);
     addToast({
       title: `Staff Switched: ${STAFF_ROLES[targetStaffRole]?.label}`,

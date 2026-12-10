@@ -67,10 +67,32 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
-  // Quick switcher for demo evaluators to switch roles on the fly
-  const switchDemoRole = (targetRole) => {
+  const DEMO_CREDENTIALS = {
+    donor: ['donor@lifora.org', 'donor123'],
+    recipient: ['recipient@lifora.org', 'recipient123'],
+    hospital: ['hospital@lifora.org', 'hospital123'],
+    hospital_admin: ['hospital@lifora.org', 'hospital123'],
+    request_manager: ['requests@lilavati.org', 'hospital123'],
+    donor_coordinator: ['coordinator@lilavati.org', 'hospital123'],
+    medical_staff: ['medical@lilavati.org', 'hospital123'],
+    admin: ['admin@lifora.org', 'admin123'],
+    super_admin: ['admin@lifora.org', 'admin123'],
+  };
+
+  // Quick switcher for demo evaluators to switch roles on the fly (obtains real JWT when backend is live)
+  const switchDemoRole = async (targetRole) => {
+    const creds = DEMO_CREDENTIALS[targetRole];
+    if (creds) {
+      try {
+        const { user: loggedInUser } = await authService.login(creds[0], creds[1]);
+        setUser(loggedInUser);
+        return loggedInUser;
+      } catch {
+        // Fallback to local demo user if offline
+      }
+    }
+
     const users = getStoredUsers();
-    // Check if target is a staff role or main role
     let targetUser = users.find((u) => u.role === targetRole);
     if (!targetUser) {
       targetUser = users.find((u) => u.staffRole === targetRole);
@@ -87,8 +109,19 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Quick staff role switcher within Hospital Portal
-  const switchStaffRole = (staffRole) => {
-    if (!user || user.role !== 'hospital') return;
+  const switchStaffRole = async (staffRole) => {
+    if (!user || user.role !== 'hospital') return null;
+    const creds = DEMO_CREDENTIALS[staffRole];
+    if (creds) {
+      try {
+        const { user: loggedInUser } = await authService.login(creds[0], creds[1]);
+        setUser(loggedInUser);
+        return loggedInUser;
+      } catch {
+        // Fallback to local demo user if offline
+      }
+    }
+
     const users = getStoredUsers();
     const matchingStaffUser = users.find((u) => u.role === 'hospital' && u.staffRole === staffRole);
     const demoToken = `jwt_demo_hospital_${staffRole}`;

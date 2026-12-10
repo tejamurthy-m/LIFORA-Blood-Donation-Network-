@@ -57,8 +57,8 @@ export default function Navbar() {
     navigate('/');
   };
 
-  const handleSwitchRole = (newRole) => {
-    const switched = switchDemoRole(newRole);
+  const handleSwitchRole = async (newRole) => {
+    const switched = await switchDemoRole(newRole);
     setRoleSwitcherOpen(false);
     addToast({
       title: `Switched to ${newRole.toUpperCase()} Persona`,
