@@ -50,11 +50,18 @@ export default function RecipientDashboard() {
 
     const fetchRequests = () => {
       const params = user?.id ? { requesterId: user.id } : {};
-      requestService.getRequests(params).then((data) => {
-        if (isMounted) {
+      requestService.getRequests(params).then(async (data) => {
+        if (!isMounted) return;
+        if (Array.isArray(data) && data.length > 0) {
           setRequests(data);
-          setLoading(false);
+        } else {
+          // Show minimal 3 sample requests for newly created accounts so dashboard & tracker have demo values
+          const sample = await requestService.getRequests({});
+          if (isMounted) {
+            setRequests(Array.isArray(sample) ? sample.slice(0, 3) : []);
+          }
         }
+        if (isMounted) setLoading(false);
       });
     };
 
