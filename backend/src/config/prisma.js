@@ -4,7 +4,7 @@ import { config } from './environment.js';
 
 const prismaClientSingleton = () => {
   return new PrismaClient({
-    datasourceUrl: process.env.DIRECT_URL || process.env.DATABASE_URL,
+    datasourceUrl: process.env.DATABASE_URL || process.env.DIRECT_URL,
     log: config.env === 'development' ? ['error', 'warn'] : ['error'],
   });
 };
